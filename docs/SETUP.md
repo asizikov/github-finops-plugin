@@ -227,12 +227,14 @@ transaction, isolated by host, enterprise, and credential context. Only
 spending budgets and per-user defaults remain distinct, including multiple
 products for one center.
 
-An entity matching a cost center ID links directly. Some API responses instead
-return display names: those are resolved only by an exact, case-sensitive,
-unique name in a complete saved cost center list. Name-resolved links are
-labeled as derived associations, not API-supplied foreign keys. Duplicate names,
-unmatched entities, and unloaded lists remain explicitly unresolved. No fuzzy
-matching or automatic API calls are used just to resolve a relationship.
+GitHub returns the cost center UUID in `budget_entity_name` for both scopes.
+The plugin links it directly to the cost center ID, so a rename does not break
+the link. An unmatched UUID is never tried as a display name. Legacy display
+names, including those in saved snapshots, resolve only by an exact,
+case-sensitive, unique name in a complete saved cost center list. These links
+are labeled as derived associations, not API-supplied foreign keys. Duplicate
+names, unmatched entities, and unloaded lists remain explicitly unresolved. No
+fuzzy matching or automatic API calls are used to resolve a relationship.
 
 Existing local snapshots are indexed on warm reads without calling GitHub.
 Fresh complete lists and newer details reconcile removals, renames, and budget
@@ -241,8 +243,9 @@ Saved links show their provenance and age and may be stale. Missing saved links
 do not establish that no related budgets exist.
 
 Cost center details link to related budgets; budget lists and details link back
-to resolved cost centers. In-app back navigation preserves the originating
-detail view and each list's search and page.
+to resolved cost centers. Budget search matches both the UUID and the linked
+cost center name when available. In-app back navigation preserves the
+originating detail view and each list's search and page.
 
 Organizations, repositories (`owner/repo`) and enterprise teams link to GitHub on
 the configured host and are marked with an external-link icon and "opens on

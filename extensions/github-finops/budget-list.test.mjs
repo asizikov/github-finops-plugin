@@ -71,6 +71,15 @@ test("shows USD, license counts, per-user scopes and unknown units without inven
     assert.equal(scopeLabel("constructor"), "constructor");
 });
 
+test("search finds UUID-backed budgets by the linked center name or raw entity", () => {
+    const uuid = "00000000-0000-4000-8000-000000000001";
+    const budget = normalizeBudgetRecord(raw({budget_scope:"cost_center",budget_entity_name:uuid}));
+    const names = new Map([[budget.id,"Platform Engineering"]]);
+    assert.deepEqual(paginateBudgets([budget],"platform",1,null,names).items,[budget]);
+    assert.deepEqual(paginateBudgets([budget],uuid,1,null,names).items,[budget]);
+    assert.deepEqual(paginateBudgets([budget],"platform",1).items,[]);
+});
+
 test("budget pagination clamps after search, empty lists and 25-row boundaries", () => {
     for (const size of [0,25,26,50,51]) {
         const rows = Array.from({length:size}, (_,i) => normalizeBudgetRecord(raw({id:`budget-${i}`})));

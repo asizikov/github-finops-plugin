@@ -11,5 +11,5 @@ export function budgetUnit(budget: BudgetRecord): 'USD' | 'licenses' | null;
 export function budgetAmount(value: number | null, budget: BudgetRecord): string;
 export function skuLabel(sku: string): string | null;
 export function budgetSkuOptions(budgets: BudgetRecord[]): {sku: string; label: string | null; count: number}[];
-export function paginateBudgets(budgets: BudgetRecord[], query: string, requestedPage: number, sku?: string | null):
+export function paginateBudgets(budgets: BudgetRecord[], query: string, requestedPage: number, sku?: string | null, centerNames?: ReadonlyMap<string, string>):
     {items: BudgetRecord[]; total: number; pages: number; page: number; start: number; end: number};

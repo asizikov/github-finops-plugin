@@ -1,3 +1,7 @@
+export function isCostCenterUuid(value) {
+    return typeof value === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
+
 export function validateCenterId(id) {
     if (typeof id !== "string" || !/^[a-zA-Z0-9-]+$/.test(id)) {
         throw new Error("Invalid cost center ID.");

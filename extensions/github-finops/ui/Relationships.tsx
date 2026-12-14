@@ -28,7 +28,7 @@ export function CostCenterLink({budget, relationships, open}: {
     <span className="relationship-note">{reason === 'ambiguous_name' ? 'Unresolved: duplicate cost center names.' :
       reason === 'entity_unavailable' ? 'Unresolved: no entity returned.' :
       !relationships?.lists.centers ? 'Cost center list not loaded; relationship unresolved.' :
-      'No unique ID or exact name match in saved centers.'}</span>
+      'No matching cost center in saved data.'}</span>
   </>;
 }
 
@@ -57,7 +57,7 @@ export function RelatedBudgets({centerId, relationships, open}: {
     </table></div> : <p className="relationship-empty">No budget links resolved in saved data. Budgets may still exist.</p>}
     <p className="budget-list-action"><button type="button" className="row-link" onClick={() => open(null)}>Open Budgets</button> to load or refresh the complete list.</p>
     <details className="relationship-details"><summary>How budget links are matched</summary>
-      <p>Links match cost center IDs. Name-based matches require an exact, unique name in the saved complete cost center list and are not API-supplied relationships.</p>
+      <p>Links match the UUID returned by GitHub. Legacy display names can link only when they exactly and uniquely match a name in the complete saved cost center list.</p>
       {relationships?.lists.centers ? <p>Cost center list saved {new Date(relationships.lists.centers.fetchedAt).toLocaleString()}.</p> : <p>The complete cost center list has not been loaded. Name-based matches are unavailable.</p>}
     </details>
   </section>;

@@ -189,6 +189,22 @@ test("guardrails reuse ID/name provenance but never equate membership or saved o
     assert.equal(resolveUserBudgets(user,saved).guardrails.length,2);
 });
 
+test("a stale name link cannot give an effective UUID budget the wrong cost center", async () => {
+    const user = await data();
+    const uuid = "00000000-0000-4000-8000-000000000001";
+    user.budgets = [normalized("active","multi_user_cost_center",uuid)];
+    user.effective = {id:"active",amount:25,consumed:5};
+    const saved = relationships(user.budgets,{
+        centers:[{id:"center-one",name:uuid}],
+        links:[{budgetId:"active",centerId:"center-one",matchedBy:"exact_unique_name"}],
+    });
+    const impact = resolveUserBudgets(user,saved);
+    assert.equal(impact.controls[0].state,"effective");
+    assert.equal(impact.controls[0].center,null);
+    user.memberships.push({id:uuid,name:"Renamed"});
+    assert.equal(resolveUserBudgets(user,saved).controls[0].center.matchedBy,"id");
+});
+
 function cachedSetup(t) {
     const root = mkdtempSync(join(tmpdir(),"finops-user-cache-"));
     const path = join(root,"cache.sqlite");
