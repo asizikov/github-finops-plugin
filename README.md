@@ -5,6 +5,9 @@ spending, budgets, cost centers, and on-demand user lookups. Data is read throug
 your locally authenticated GitHub CLI (`gh`) and cached locally in SQLite.
 The plugin does not change enterprise settings.
 
+Cost-center budgets link by GitHub's stable cost center UUID. Older cached
+display names link only when they uniquely match a complete saved cost center list.
+
 Users includes **AI spending attribution**: current direct user assignment
 (membership plus explicit user resource), otherwise the oldest qualifying enterprise
 team, otherwise a sole confirmed Copilot license organization. Missing access,

@@ -60,10 +60,11 @@ export function budgetSkuOptions(budgets) {
         .sort((a, b) => (a.label ?? a.sku).localeCompare(b.label ?? b.sku) || a.sku.localeCompare(b.sku));
 }
 
-export function paginateBudgets(budgets, query, requestedPage, sku = null) {
+export function paginateBudgets(budgets, query, requestedPage, sku = null, centerNames) {
     const search = query.trim().toLowerCase();
     const filtered = budgets.filter(budget => (sku === null || budget.product === sku) && [budget.id, budget.product, budget.type, scopeLabel(budget.scope),
-        budget.scope, budgetEntity(budget), budget.expiresAt ?? ""].some(value => value.toLowerCase().includes(search)));
+        budget.scope, budgetEntity(budget), centerNames?.get(budget.id) ?? "", budget.expiresAt ?? ""]
+        .some(value => value.toLowerCase().includes(search)));
     return paginateItems(filtered, requestedPage);
 }
 import {paginateItems} from './pagination.mjs';

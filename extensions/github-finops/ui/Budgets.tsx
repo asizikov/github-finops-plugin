@@ -96,7 +96,14 @@ function BudgetList({query, setQuery, page, setPage, skuFilter, setSku, select, 
   const savedMissing = skuFilter.sku !== null && state.snapshot !== null && !options.some(option => option.sku === skuFilter.sku);
   const sku = savedMissing ? null : skuFilter.sku;
   const filtering = Boolean(query.trim()) || sku !== null;
-  const result = paginateBudgets(budgets, query, page, sku);
+  const relationships = state.snapshot?.relationships;
+  const namesByCenter = new Map(relationships?.centers.map(center => [center.id, center.name]));
+  const centerNames = new Map<string, string>();
+  for (const link of relationships?.links ?? []) {
+    const name = namesByCenter.get(link.centerId);
+    if (name !== undefined) centerNames.set(link.budgetId, name);
+  }
+  const result = paginateBudgets(budgets, query, page, sku, centerNames);
   return <main>
     {back && <Button variant="invisible" onClick={back}>{backLabel}</Button>}
     <div className="overview-heading"><div><h2>Budgets</h2><p className="muted">Search budgets across available enterprise scopes and products.</p></div><RefreshButton state={state} /></div>

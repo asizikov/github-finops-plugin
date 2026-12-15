@@ -5,7 +5,7 @@ import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import { loadOverview, validateInput } from "./budgets.mjs";
 import { ghRead, localAccessContext, GitHubReadError } from "./github.mjs";
-import { loadCostCenters, validateCenterId } from "./cost-centers.mjs";
+import { isCostCenterUuid, loadCostCenters, validateCenterId } from "./cost-centers.mjs";
 import { loadBudgets, validateBudgetId } from "./budget-list.mjs";
 import { indexRelationships, readRelationships } from "./relationships.mjs";
 import { migrateDatabase, CacheSchemaError } from "./migrations.mjs";
@@ -41,6 +41,7 @@ export class SnapshotStore {
             closeSync(openSync(path, "a", 0o600));
             chmodSync(path, 0o600);
             this.db = new DatabaseSync(path);
+            this.db.function("is_cost_center_uuid", {deterministic: true}, value => Number(isCostCenterUuid(value)));
             migrateDatabase(this.db);
         } catch (error) {
             this.db?.close();

@@ -52,6 +52,24 @@ test("name matches require a complete center list and exact uniqueness; ambiguit
     assert.equal(store.relationships("scope-one").unresolved[0].reason,"ambiguous_name");
 });
 
+test("UUIDs survive center renames and never link to an identically named center", t => {
+    const {store,put} = setup(t);
+    const uuid = "00000000-0000-4000-8000-000000000001";
+    const decoy = center("center-other",uuid);
+    put("centers","cost-centers",[center(uuid),decoy],1);
+    put("budgets","budgets",[budget("shared",uuid),budget("per-user",uuid,"multi_user_cost_center")],2);
+    put("centers","cost-centers",[center(uuid,"Platform"),decoy],3);
+    const links = () => store.relationships("scope-one").links;
+    assert.equal(links().length,2);
+    assert.ok(links().every(link => link.centerId === uuid && link.matchedBy === "id"));
+    put("centers","cost-centers",[decoy],4);
+    assert.deepEqual(links(),[]);
+    // Simulate an existing index built by the old fallback without refreshing either snapshot.
+    store.db.prepare("INSERT INTO budget_cost_centers VALUES (?, ?, ?, ?)").run("scope-one","shared",decoy.id,"exact_unique_name");
+    assert.deepEqual(links(),[]);
+    assert.deepEqual(store.relationships("scope-one").unresolved.map(item => item.reason),["unmatched","unmatched"]);
+});
+
 test("renames, reassignment, scope changes and complete removals reconcile persisted links", t => {
     const {store,put} = setup(t);
     put("centers","cost-centers",[center(),center("center-two","Finance")],1);

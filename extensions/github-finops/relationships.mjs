@@ -1,3 +1,5 @@
+import {isCostCenterUuid} from "./cost-centers.mjs";
+
 export function indexRelationships(db, namespace, key, snapshot) {
     if (!["cost-centers", "cost-center-detail", "budgets", "budget-detail"].includes(snapshot?.kind)) return;
     const isCenter = snapshot.kind === "cost-centers" || snapshot.kind === "cost-center-detail";
@@ -52,6 +54,7 @@ export function indexRelationships(db, namespace, key, snapshot) {
             SELECT b.namespace, b.id, c.id, 'exact_unique_name' FROM relationship_budgets b
             JOIN relationship_centers c ON c.namespace = b.namespace AND c.name = b.target
             WHERE b.namespace = ? AND b.scope IN ('cost_center', 'multi_user_cost_center')
+              AND b.target <> '' AND is_cost_center_uuid(b.target) = 0
               AND NOT EXISTS (SELECT 1 FROM budget_cost_centers e WHERE e.namespace = b.namespace AND e.budget_id = b.id)
               AND (SELECT COUNT(*) FROM relationship_centers other WHERE other.namespace = b.namespace AND other.name = b.target) = 1
         `).run(namespace);
@@ -62,7 +65,13 @@ export function readRelationships(db, namespace) {
     const centers = db.prepare("SELECT id, name, fetched_at AS fetchedAt FROM relationship_centers WHERE namespace = ?").all(namespace);
     const budgets = db.prepare("SELECT payload, fetched_at FROM relationship_budgets WHERE namespace = ?").all(namespace)
         .map(row => ({...JSON.parse(row.payload), fetchedAt: row.fetched_at}));
-    const links = db.prepare("SELECT budget_id AS budgetId, center_id AS centerId, matched_by AS matchedBy FROM budget_cost_centers WHERE namespace = ?").all(namespace);
+    // Older indexes may have interpreted a missing UUID as a display name.
+    const links = db.prepare(`
+        SELECT l.budget_id AS budgetId, l.center_id AS centerId, l.matched_by AS matchedBy
+        FROM budget_cost_centers l
+        JOIN relationship_budgets b ON b.namespace = l.namespace AND b.id = l.budget_id
+        WHERE l.namespace = ? AND (l.matched_by = 'id' OR (b.target <> '' AND is_cost_center_uuid(b.target) = 0))
+    `).all(namespace);
     const coverage = kind => db.prepare(`
         SELECT r.fetched_at AS fetchedAt, s.last_error AS error FROM relationship_sources r
         LEFT JOIN snapshots s ON s.cache_key = r.snapshot_key
@@ -73,7 +82,8 @@ export function readRelationships(db, namespace) {
         !links.some(link => link.budgetId === budget.id)).map(budget => ({
         budgetId: budget.id,
         reason: !budget.entity ? "entity_unavailable" : !lists.centers ? "centers_not_loaded" :
-            centers.filter(center => center.name === budget.entity).length > 1 ? "ambiguous_name" : "unmatched",
+            !isCostCenterUuid(budget.entity) && centers.filter(center => center.name === budget.entity).length > 1 ?
+                "ambiguous_name" : "unmatched",
     }));
     return {centers, budgets, links, lists, unresolved};
 }

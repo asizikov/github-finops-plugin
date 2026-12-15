@@ -1,3 +1,5 @@
+import {isCostCenterUuid} from "../cost-centers.mjs";
+
 export function normalizeUsername(value) {
     if (typeof value !== "string") throw new Error("Enter a GitHub username.");
     const login = value.trim().replace(/^@/, "").toLowerCase();
@@ -26,14 +28,11 @@ function userTarget(budget, login) {
 function associatedCenter(budget, memberships, relationships) {
     const direct = memberships.find(center => center.id === budget.entity);
     if (direct) return {...direct, matchedBy: "id"};
-    const link = relationships?.links.find(link => link.budgetId === budget.id);
-    const saved = relationships?.centers.find(center => center.id === link?.centerId);
-    if (!saved || !link || !memberships.some(center => center.id === saved.id)) return null;
-    if ((link.matchedBy === "id" && budget.entity === saved.id) ||
-        (link.matchedBy === "exact_unique_name" && relationships.lists.centers && budget.entity === saved.name)) {
-        return {...saved, matchedBy: link.matchedBy};
-    }
-    return null;
+    if (!budget.entity || isCostCenterUuid(budget.entity) || !relationships?.lists.centers) return null;
+    const link = relationships.links.find(link => link.budgetId === budget.id && link.matchedBy === "exact_unique_name");
+    const saved = relationships.centers.find(center => center.id === link?.centerId);
+    return saved && saved.name === budget.entity && memberships.some(center => center.id === saved.id)
+        ? {...saved, matchedBy: "exact_unique_name"} : null;
 }
 
 export function resolveUserBudgets(user, relationships) {
